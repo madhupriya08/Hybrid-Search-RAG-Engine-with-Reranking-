@@ -5,6 +5,7 @@ from .chunking import Chunk, Document, chunk_document, chunk_text, load_corpus
 from .bm25 import BM25Index
 from .tfidf import TfidfIndex
 from .fusion import fuse, reciprocal_rank_fusion, weighted_fusion
+from .rerank import LexicalReranker, RerankedHit
 
 __version__ = "0.1.0"
 
@@ -12,6 +13,8 @@ __all__ = [
     "BM25Index",
     "Chunk",
     "Document",
+    "LexicalReranker",
+    "RerankedHit",
     "TfidfIndex",
     "analyze",
     "chunk_document",
