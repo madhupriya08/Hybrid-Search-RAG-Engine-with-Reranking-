@@ -28,8 +28,11 @@ DEFAULT_WEIGHTS: Dict[str, float] = {
 
 # Blend between stage-two evidence and the stage-one retrieval score. Keeping a
 # share of stage one stops a short, keyword-stuffed passage from beating a
-# genuinely relevant one on surface features alone.
-DEFAULT_ALPHA = 0.7
+# genuinely relevant one on surface features alone, but the share is small: the
+# stage-two features already encode coverage and term rarity, so stage one is
+# effectively a tiebreaker. See scripts/evaluate.py for the sweep behind this
+# value -- reranking only beats plain fusion on the sample corpus above ~0.8.
+DEFAULT_ALPHA = 0.85
 
 # Match density saturates quickly; beyond a few percent it says little.
 _DENSITY_SATURATION = 0.08
