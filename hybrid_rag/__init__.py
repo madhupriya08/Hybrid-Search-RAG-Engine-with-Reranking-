@@ -6,6 +6,7 @@ from .bm25 import BM25Index
 from .tfidf import TfidfIndex
 from .fusion import fuse, reciprocal_rank_fusion, weighted_fusion
 from .rerank import LexicalReranker, RerankedHit
+from .engine import HybridSearchEngine, SearchResult, build_engine
 
 __version__ = "0.1.0"
 
@@ -13,10 +14,13 @@ __all__ = [
     "BM25Index",
     "Chunk",
     "Document",
+    "HybridSearchEngine",
     "LexicalReranker",
     "RerankedHit",
+    "SearchResult",
     "TfidfIndex",
     "analyze",
+    "build_engine",
     "chunk_document",
     "chunk_text",
     "fuse",
