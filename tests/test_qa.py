@@ -1,6 +1,7 @@
 """The Q&A layer must stay traceable: every sentence points at a source."""
 
-from hybrid_rag.qa import NO_ANSWER, answer, answer_many
+from hybrid_rag.engine import HybridSearchEngine
+from hybrid_rag.qa import NO_ANSWER, answer, answer_many, is_heading
 
 
 def test_answer_extracts_the_relevant_sentence_with_a_citation(engine):
@@ -22,6 +23,27 @@ def test_answer_extracts_the_relevant_sentence_with_a_citation(engine):
     rendered = result.format()
     assert "Sources:" in rendered
     assert "[1] bm25" in rendered
+
+    # A heading labels a passage without stating anything, but it is short and
+    # keyword-dense enough to out-score the prose that answers the question.
+    # Markdown marks one with "#"; plain text just puts a short unpunctuated
+    # line on its own, and both shapes have to be held back.
+    assert is_heading("# Okapi BM25")
+    assert is_heading("Annual Leave Policy")
+    assert not is_heading("The k1 parameter controls term frequency saturation.")
+
+    plain = HybridSearchEngine(chunk_chars=2000)
+    plain.add_texts(
+        [
+            "Annual Leave Policy\n\nUnused leave carries over into the next "
+            "calendar year, but the balance expires on 31 March."
+        ],
+        doc_ids=["leave.txt"],
+    )
+    plain.build()
+    carried = answer(plain, "when does carried-over leave expire?")
+    assert "31 March" in carried.text
+    assert "Annual Leave Policy" not in carried.text
 
 
 def test_unanswerable_question_declines_instead_of_guessing(engine):
