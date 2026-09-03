@@ -18,7 +18,7 @@ from typing import Optional, Sequence
 
 from .chunking import load_corpus
 from .engine import DEFAULT_CANDIDATE_POOL, HybridSearchEngine
-from .qa import answer
+from .qa import DEFAULT_MAX_SENTENCES, answer
 
 DEFAULT_CORPUS = os.path.join("data", "corpus")
 
@@ -76,7 +76,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ask.add_argument("query")
     ask.add_argument("--top-k", type=int, default=4)
-    ask.add_argument("--max-sentences", type=int, default=3)
+    # Follow the library default rather than restating a number here; two
+    # copies of it drift, and the CLI was already padding answers by one
+    # sentence relative to the API.
+    ask.add_argument("--max-sentences", type=int, default=DEFAULT_MAX_SENTENCES)
 
     subparsers.add_parser(
         "stats", help="describe the indexed corpus", parents=[json_flag]

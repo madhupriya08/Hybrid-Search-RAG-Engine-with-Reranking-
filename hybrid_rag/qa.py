@@ -27,6 +27,13 @@ DEFAULT_SENTENCE_RATIO = 0.75
 # passage keeps this share of its own score.
 PASSAGE_ANCHOR = 0.5
 
+# A heading labels a passage, it does not state anything, yet it is short and
+# keyword-dense enough to out-score the prose that does. Markdown marks one with
+# "#"; a plain text file just puts a short line carrying no terminal punctuation
+# on its own ("Annual Leave Policy"), which is the general shape of the thing.
+HEADING_MAX_CHARS = 60
+_SENTENCE_ENDINGS = ".!?"
+
 NO_ANSWER = "No relevant passage found in the indexed corpus."
 
 
@@ -63,6 +70,13 @@ class Answer:
         return "\n".join(lines)
 
 
+def is_heading(sentence: str) -> bool:
+    """True when a line labels a passage rather than stating something."""
+    if sentence.startswith("#"):
+        return True
+    return len(sentence) <= HEADING_MAX_CHARS and sentence[-1] not in _SENTENCE_ENDINGS
+
+
 def answer(
     engine: HybridSearchEngine,
     query: str,
@@ -81,6 +95,7 @@ def answer(
     query_tokens = analyze(query)
     reranker = engine.reranker
     scored: List[tuple[float, str, SearchResult]] = []
+    headings: List[tuple[float, str, SearchResult]] = []
     seen: set[str] = set()
 
     # Discount sentences drawn from weaker passages. Sentence scoring is lexical,
@@ -92,11 +107,6 @@ def answer(
     for result in strong:
         for raw_sentence in split_sentences(result.chunk.text):
             sentence = " ".join(raw_sentence.split())
-            # A markdown heading is a label for the passage, not a statement
-            # that can answer anything, but it is short and keyword-dense
-            # enough to out-score real prose.
-            if sentence.startswith("#"):
-                continue
             key = " ".join(analyze(sentence))
             if not key or key in seen:
                 continue
@@ -107,8 +117,12 @@ def answer(
             anchored = sentence_score * (
                 PASSAGE_ANCHOR + (1.0 - PASSAGE_ANCHOR) * passage_weight[id(result)]
             )
-            scored.append((anchored, sentence, result))
+            # Headings are held back rather than dropped, so a document that is
+            # nothing but headings can still answer something.
+            bucket = headings if is_heading(sentence) else scored
+            bucket.append((anchored, sentence, result))
 
+    scored = scored or headings
     scored.sort(key=lambda item: -item[0])
     if not scored:
         return Answer(query=query, text=NO_ANSWER, results=results)
